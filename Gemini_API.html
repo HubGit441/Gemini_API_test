@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Geminiテスト</title>
+</head>
+<body>
+
+<h1>Geminiテスト</h1>
+
+<input type="text" id="input" placeholder="質問を書いてね">
+<input type="file" id="imageInput" accept="image/*">
+<button onclick="send()">送信</button>
+
+<pre id="output"></pre>
+
+<script>
+async function send() {
+  const text = document.getElementById("input").value;
+  const file = document.getElementById("imageInput").files[0];
+
+  // 画像がある場合
+  if (file) {
+    const reader = new FileReader();
+
+    reader.onload = async function () {
+      const base64 = reader.result.split(",")[1];
+
+      const res = await fetch("http://localhost:3000/gemini", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          text: text,
+          image: base64,
+          mimeType: file.type
+        })
+      });
+
+      if (!res.ok) {
+  const text = await res.text();
+  console.error("サーバーエラー:", text);
+  document.getElementById("output").textContent = "サーバーエラー";
+  return;
+}
+
+const data = await res.json();
+      document.getElementById("output").textContent =
+        data.text || "返答なし";
+    };
+
+    reader.readAsDataURL(file);
+
+  } else {
+    // 👇 画像なし（今まで通り）
+    const res = await fetch("http://localhost:3000/gemini", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ text: text })
+    });
+
+    const data = await res.json();
+    document.getElementById("output").textContent =
+      data.text || "返答なし";
+  }
+}
+</script>
+
+</body>
+</html>
